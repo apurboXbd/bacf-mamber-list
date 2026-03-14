@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BACF Members & Admin Panel</title>
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#f0f8ff;
+    --card:#ffffff;
+    --primary:#0077b6;
+    --danger:#ff4d4d;
+    --success:#00c851;
+    --accent:#ffa500;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;font-family:'Roboto',sans-serif;background:var(--bg);display:flex;flex-direction:column;align-items:center;gap:16px;padding:16px;min-height:100vh;}
+  h1{margin:0;color:#222;text-align:center;}
+  /* Cards */
+  .cards-wrapper{width:100%;max-width:960px;display:flex;flex-direction:column;gap:16px;}
+  .card{width:100%;background:var(--card);border-radius:16px;box-shadow:0 8px 24px rgba(0,0,0,0.08);padding:20px;display:flex;gap:16px;align-items:center;transition:0.2s;}
+  .card:hover{transform:translateY(-4px);box-shadow:0 12px 36px rgba(0,0,0,0.12);}
+  .profile-pic{width:100px;height:100px;border-radius:50%;object-fit:cover;border:3px solid #fff;box-shadow:0 4px 12px rgba(0,0,0,0.1);}
+  .card-body{flex:1;min-width:0;}
+  .team-name{color:var(--primary);font-weight:700;margin-bottom:4px;font-size:0.9rem;}
+  .name{font-weight:700;font-size:1.3rem;color:#111;margin-bottom:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .bangla-name{font-size:1rem;color:#555;margin-bottom:4px;}
+  .designation{font-size:1rem;color:#333;margin-bottom:6px;}
+  .contact-links{display:flex;gap:6px;flex-wrap:wrap;}
+  .contact-links a{padding:6px 10px;border-radius:12px;color:#fff;font-weight:600;text-decoration:none;font-size:0.9rem;}
+  .phone-button{background:var(--success);}
+  .fb-button{background:#4267B2;}
+  .tg-button{background:#0088cc;}
+  /* Admin Button */
+  .admin-btn{padding:12px 28px;border:none;border-radius:24px;background:var(--danger);color:white;font-weight:700;cursor:pointer;box-shadow:0 6px 20px rgba(255,0,0,0.15);}
+  .admin-btn:active{transform:translateY(1px);}
+  /* Modal */
+  #adminPanel{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.55);z-index:9999;justify-content:center;align-items:center;padding:16px;}
+  .admin-content{width:100%;max-width:780px;background:#fff;border-radius:16px;padding:20px;max-height:92vh;overflow:auto;box-shadow:0 24px 48px rgba(0,0,0,0.2);}
+  .admin-top{display:flex;gap:12px;align-items:center;margin-bottom:16px;}
+  .admin-top input{padding:10px 14px;border-radius:10px;border:1px solid #ccc;flex:1;font-size:1rem;}
+  .admin-top button{padding:10px 16px;border-radius:10px;border:none;background:var(--primary);color:white;font-weight:700;cursor:pointer;}
+  .add-form{display:none;flex-direction:column;gap:10px;margin-bottom:16px;}
+  .add-form input{padding:10px 12px;border-radius:8px;border:1px solid #ddd;font-size:0.95rem;}
+  .save-btn{padding:10px 14px;border:none;border-radius:12px;background:var(--primary);color:white;font-weight:700;cursor:pointer;}
+  .member-list{border-top:1px dashed #eee;padding-top:10px;display:flex;flex-direction:column;gap:8px;}
+  .member-row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid #fafafa;}
+  .member-row .left{display:flex;gap:10px;align-items:center;min-width:0;}
+  .member-row img{width:48px;height:48px;border-radius:8px;object-fit:cover;}
+  .member-row .meta{min-width:0;}
+  .member-row .meta .title{font-weight:700;font-size:0.95rem;color:#111;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .member-row .meta .sub{color:#666;font-size:0.9rem;}
+  .small-btn{padding:6px 10px;border:none;border-radius:8px;font-weight:700;color:white;cursor:pointer;margin-left:4px;}
+  .edit-btn{background:var(--accent);}
+  .delete-btn{background:var(--danger);}
+  .move-up-btn{background:#00bcd4;}
+  .move-down-btn{background:#ffa500;}
+  .modal-close{margin-top:12px;padding:8px 12px;border-radius:10px;border:1px solid #ddd;background:#fff;cursor:pointer;}
+  @media (max-width:640px){
+    .card{flex-direction:column;align-items:center;}
+    .profile-pic{width:96px;height:96px;}
+    .admin-content{padding:16px;}
+  }
+</style>
+</head>
+<body>
+<h1>BACF Support & Member List</h1>
+<div class="cards-wrapper" id="cardsContainer"></div>
+<button class="admin-btn" id="openAdminBtn">Admin Panel</button>
+
+©by BACF™ Devulioped by 
+@ApurbaX
+<div id="adminPanel" aria-hidden="true">
+  <div class="admin-content">
+    <div class="admin-top">
+      <input id="adminPass" type="password" placeholder="Enter Admin Password"/>
+      <button id="loginBtn">Login</button>
+      <button id="logoutBtn" style="display:none;background:#444;">Logout</button>
+    </div>
+    <div id="addForm" class="add-form">
+      <input id="name" placeholder="Name (English)">
+      <input id="banglaName" placeholder="Name (Bangla)">
+      <input id="designation" placeholder="পদবি">
+      <input id="phone" placeholder="Phone (Optional)">
+      <input id="fbLink" placeholder="Facebook URL (Optional)">
+      <input id="tgLink" placeholder="Telegram Username (Optional)">
+      <input id="photoURL" placeholder="Photo URL (required)">
+      <input type="hidden" id="editKey">
+      <button id="saveBtn" class="save-btn">Save Member</button>
+    </div>
+
+    <h4>User List (Admin)</h4>
+    <div class="member-list" id="memberListContainer"></div>
+    <button id="closeBtn" class="modal-close">Close Panel</button>
+  </div>
+  
+ 
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import { getDatabase, ref, push, onValue, set, remove, get } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyD7F_STbh-w1axvig1ui6juudrGp2MF8CQ",
+  authDomain: "vaiya-company.firebaseapp.com",
+  databaseURL: "https://vaiya-company-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "vaiya-company",
+  storageBucket: "vaiya-company.firebasestorage.app",
+  messagingSenderId: "271700833944",
+  appId: "1:271700833944:web:0087b22fb45363c0eec2ed",
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getDatabase(app);
+
+const cardsContainer = document.getElementById('cardsContainer');
+const openAdminBtn = document.getElementById('openAdminBtn');
+const adminPanel = document.getElementById('adminPanel');
+const loginBtn = document.getElementById('loginBtn');
+const logoutBtn = document.getElementById('logoutBtn');
+const closeBtn = document.getElementById('closeBtn');
+const adminPassInput = document.getElementById('adminPass');
+const addForm = document.getElementById('addForm');
+const saveBtn = document.getElementById('saveBtn');
+const memberListContainer = document.getElementById('memberListContainer');
+const editKeyInput = document.getElementById('editKey');
+let isAdmin=false;
+
+function escapeHtml(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+function escapeAttr(s){return String(s).replace(/"/g,'&quot;');}
+
+function renderCards(data){
+  cardsContainer.innerHTML='';
+  if(!data) return;
+  for(const key in data){
+    const m=data[key];
+    const card=document.createElement('div');
+    card.className='card';
+    card.innerHTML=`
+      <img class="profile-pic" src="${m.photoURL||'https://via.placeholder.com/100'}"/>
+      <div class="card-body">
+        <div class="team-name">Bangladesh Anonymous Cyber Force</div>
+        <div class="name">${escapeHtml(m.name||'')}</div>
+        <div class="bangla-name">(${escapeHtml(m.banglaName||'')})</div>
+        <div class="designation">${escapeHtml(m.designation||'')}</div>
+        <div class="contact-links">
+          ${m.phone?`<a class="phone-button" href="tel:${encodeURI(m.phone)}">📞 ${escapeHtml(m.phone)}</a>`:''}
+          ${m.fbLink?`<a class="fb-button" href="${escapeAttr(m.fbLink)}" target="_blank">FB</a>`:''}
+          ${m.tgLink?`<a class="tg-button" href="https://t.me/${encodeURIComponent(m.tgLink)}" target="_blank">TG</a>`:''}
+        </div>
+      </div>`;
+    cardsContainer.appendChild(card);
+  }
+}
+
+const publicRef = ref(db,'members/');
+onValue(publicRef,snap=>renderCards(snap.val()));
+
+openAdminBtn.addEventListener('click',()=>{adminPanel.style.display='flex';adminPassInput.focus();});
+closeBtn.addEventListener('click',()=>{doLogout();adminPanel.style.display='none';});
+loginBtn.addEventListener('click',()=>{if(adminPassInput.value.trim()==='passnaibaphu'){becomeAdmin();}else{alert('Incorrect password');}});
+logoutBtn.addEventListener('click',()=>{doLogout();});
+
+function becomeAdmin(){
+  isAdmin=true;
+  adminPassInput.value='';
+  addForm.style.display='flex';
+  loginBtn.style.display='none';
+  logoutBtn.style.display='inline-block';
+  startAdminList();
+}
+
+function doLogout(){
+  isAdmin=false;
+  addForm.style.display='none';
+  logoutBtn.style.display='none';
+  loginBtn.style.display='inline-block';
+  memberListContainer.innerHTML='';
+  ['name','banglaName','designation','phone','fbLink','tgLink','photoURL','editKey'].forEach(id=>document.getElementById(id).value='');
+}
+
+function startAdminList(){
+  const membersRef = ref(db,'members/');
+  onValue(membersRef,snap=>renderAdminList(snap.val()));
+}
+
+function renderAdminList(data){
+  memberListContainer.innerHTML='';
+  if(!data) return;
+  const keys=Object.keys(data);
+  for(let i=0;i<keys.length;i++){
+    const key=keys[i];
+    const m=data[key];
+    const row=document.createElement('div');
+    row.className='member-row';
+    row.innerHTML=`
+      <div class="left">
+        <img src="${m.photoURL||'https://via.placeholder.com/48'}"/>
+        <div class="meta">
+          <div class="title">${escapeHtml(m.name||'')} (${escapeHtml(m.banglaName||'')})</div>
+          <div class="sub">${escapeHtml(m.designation||'')}</div>
+        </div>
+      </div>
+      <div class="right">
+        <button class="small-btn edit-btn">Edit</button>
+        <button class="small-btn delete-btn">Delete</button>
+        <button class="small-btn move-up-btn">↑</button>
+        <button class="small-btn move-down-btn">↓</button>
+      </div>`;
+    // Edit
+    row.querySelector('.edit-btn').addEventListener('click',()=>{
+      ['name','banglaName','designation','phone','fbLink','tgLink','photoURL'].forEach(id=>document.getElementById(id).value=m[id]||'');
+      editKeyInput.value=key;
+      addForm.style.display='flex';
+    });
+    // Delete
+    row.querySelector('.delete-btn').addEventListener('click',()=>{if(confirm('Delete?')) remove(ref(db,'members/'+key));});
+    // Move Up
+    row.querySelector('.move-up-btn').addEventListener('click',()=>moveMember(keys,i,-1));
+    // Move Down
+    row.querySelector('.move-down-btn').addEventListener('click',()=>moveMember(keys,i,1));
+    memberListContainer.appendChild(row);
+  }
+}
+
+// Move up/down in Firebase
+async function moveMember(keys,index,dir){
+  const newIndex=index+dir;
+  if(newIndex<0||newIndex>=keys.length) return;
+  const keyA=keys[index];
+  const keyB=keys[newIndex];
+  const snapA=await get(ref(db,'members/'+keyA));
+  const snapB=await get(ref(db,'members/'+keyB));
+  await set(ref(db,'members/'+keyA),snapB.val());
+  await set(ref(db,'members/'+keyB),snapA.val());
+  alert('Member moved');
+}
+
+saveBtn.addEventListener('click',async()=>{
+  if(!isAdmin){alert('Admin required');return;}
+  const name=document.getElementById('name').value.trim();
+  const banglaName=document.getElementById('banglaName').value.trim();
+  const designation=document.getElementById('designation').value.trim();
+  const phone=document.getElementById('phone').value.trim();
+  const fbLink=document.getElementById('fbLink').value.trim();
+  const tgLink=document.getElementById('tgLink').value.trim();
+  const photoURL=document.getElementById('photoURL').value.trim();
+  const editKey=document.getElementById('editKey').value.trim();
+  if(!name||!banglaName||!designation||!photoURL){alert('Fill required fields');return;}
+  if(editKey){
+    await set(ref(db,'members/'+editKey),{name,banglaName,designation,phone,fbLink,tgLink,photoURL});
+    alert('Updated');
+  } else{
+    await push(ref(db,'members/'),{name,banglaName,designation,phone,fbLink,tgLink,photoURL});
+    alert('Added');
+  }
+  ['name','banglaName','designation','phone','fbLink','tgLink','photoURL','editKey'].forEach(id=>document.getElementById(id).value='');
+});
+</script>
+</body>
+</html>
